@@ -13,23 +13,61 @@ channel, not by how big the channel is.
 
 **Nothing gets published until you do it.** These skills write. You upload.
 
-## Install
+## Use in Codex
 
-Paste this link into ChatGPT and say **install skill**:
+Open a checkout of this fork in Codex. The 11 entries in `.agents/skills` point to the canonical
+folders in `skills/`. Codex can discover them from the checkout without a global install.
+On Windows checkouts where Git materializes symlinks as plain files, use the global install below
+or enable Windows symlink support and clone with `git -c core.symlinks=true clone ...`.
 
-```
-https://github.com/Jakeschincariol/chatgpt-youtube-agent-skill
-```
-
-Or do it yourself:
+To install the skills globally from a Bash shell:
 
 ```bash
-git clone https://github.com/Jakeschincariol/chatgpt-youtube-agent-skill
+git clone https://github.com/soulvern9-coder/chatgpt-youtube-agent-skill
+mkdir -p ~/.codex/skills
 cp -r chatgpt-youtube-agent-skill/skills/yt-* ~/.codex/skills/
 ```
 
-Restart the app and the skills are available. Project-local instead of global: copy the same
-folders into your repo's `.codex/skills/`.
+Keep the skill folders together. Chapters and retention share the transcript parser, and viral
+research shares the hook formulas.
+
+## Codex Cloud setup
+
+Connect this repository on `main` and select Python 3.12 or newer. From the checkout directory,
+run this as the environment setup command for live YouTube research:
+
+```bash
+bash scripts/setup-cloud.sh
+```
+
+This creates a repository-local `.venv`, installs the pinned `yt-dlp` package with its JavaScript
+challenge-solver dependency, and runs the offline checks. Activate the environment with
+`source .venv/bin/activate` in a shell or call `.venv/bin/yt-dlp` directly. To validate the six
+local helpers without downloading any packages, run:
+
+```bash
+bash scripts/setup-cloud.sh --offline
+```
+
+For live research, put a supported Node runtime on `PATH` (Node 24 is recommended here) and pass
+`--js-runtimes node`. FFmpeg is optional for listing videos and saving raw WebVTT captions. Install
+it if you need subtitle conversion or media post-processing. For example:
+
+```bash
+.venv/bin/yt-dlp --ignore-config --no-cookies --no-cookies-from-browser \
+  --js-runtimes node --flat-playlist --playlist-end 12 --dump-single-json \
+  'https://www.youtube.com/@stanford/videos'
+
+.venv/bin/yt-dlp --ignore-config --no-cookies --no-cookies-from-browser \
+  --js-runtimes node --skip-download --write-subs --write-auto-subs \
+  --sub-langs en --sub-format vtt 'https://www.youtube.com/watch?v=UF8uR6Z6KLc'
+```
+
+Agent-phase network access is separate from setup-phase network access. If your Cloud policy
+blocks YouTube or its caption and video hosts, supply downloaded transcripts or a JSON list of
+public video metadata. Omit entries whose view counts are missing before ranking with `swipe.py`.
+YouTube may rate-limit or withhold captions from some environments even when internet access is
+enabled. The workflows use public data and need no account, cookies, or paid API.
 
 ## The eleven
 
@@ -49,8 +87,11 @@ folders into your repo's `.codex/skills/`.
 
 ## Your voice
 
-Copy `templates/voice.md` to `~/.codex/youtube/voice.md` and fill it in. Every skill reads it.
-Or send ChatGPT three of your own videos and say "write my voice profile from these".
+Keep your populated `voice.md` outside the checkout at `~/.codex/youtube/voice.md`. The public
+`templates/voice.md` is an empty profile template. Six skills explicitly look for the personal
+profile: audit, comment, package, plan, script, and SEO. Your local file does not follow the repo
+into Cloud. Provide it only in a private task or approved private environment if you want Cloud
+to use it. Keep personal profiles out of commits and shared environment snapshots.
 
 ## The tools
 

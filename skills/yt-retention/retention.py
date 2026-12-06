@@ -21,8 +21,15 @@ import csv, json, os, re, sys
 
 def load_csv(path):
     rows = []
+    axis = None
     with open(path, newline="", encoding="utf-8-sig", errors="replace") as fh:
         for r in csv.reader(fh):
+            if not rows and r:
+                heading = r[0].strip().lower()
+                if re.search(r"\b(?:sec(?:ond)?s?|s)\b", heading):
+                    axis = "seconds"
+                elif "%" in heading or re.search(r"\b(?:percent(?:age)?|pct)\b", heading):
+                    axis = "percent"
             nums = []
             for c in r:
                 c = c.strip().replace("%", "").replace(",", "")
@@ -30,7 +37,7 @@ def load_csv(path):
                 except ValueError: nums.append(None)
             vals = [n for n in nums if n is not None]
             if len(vals) >= 2: rows.append((vals[0], vals[1]))
-    return rows
+    return rows, axis
 
 def main():
     a = sys.argv[1:]
@@ -38,10 +45,10 @@ def main():
     tr = a[a.index("--transcript") + 1] if "--transcript" in a else None
     files = [x for x in a if not x.startswith("--") and x != tr]
     if not files or not os.path.exists(files[0]): print(__doc__); sys.exit(1)
-    rows = load_csv(files[0])
+    rows, axis = load_csv(files[0])
     if len(rows) < 8: print("could not read at least 8 data points from that csv"); sys.exit(1)
     xs = [r[0] for r in rows]; ys = [r[1] for r in rows]
-    pct_axis = max(xs) <= 100.5
+    pct_axis = axis == "percent" if axis else max(xs) <= 100.5
     dur = None
     if "--duration" in a: dur = float(a[a.index("--duration") + 1])
     def at(x): return (x / 100.0 * dur) if (pct_axis and dur) else x
